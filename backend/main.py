@@ -1,17 +1,33 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+
+from pathlib import Path
+
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 
-app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
 
-templates = Jinja2Templates(directory="templates")
+app.mount(
+    "/static",
+    StaticFiles(directory=FRONTEND_DIR),
+    name="static"
+)
 
-@app.get("/", response_class=HTMLResponse)
-async def read_root(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html"
-    )
+@app.get("/")
+async def read_root():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/local-game-index.html")
+async def local_game():
+    return FileResponse(FRONTEND_DIR / "local-game-index.html")
+
+
+@app.get("/multiplayer-game-index.html")
+async def multiplayer():
+    return FileResponse(FRONTEND_DIR / "multiplayer-game-index.html")
+
+
