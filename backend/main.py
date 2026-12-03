@@ -7,6 +7,17 @@ from fastapi.responses import FileResponse
 #start with          uv run fastapi dev backend/main.py
 app = FastAPI()
 
+game = {
+    board: [['-', '-', '-'],
+    ['-', '-', '-'],
+    ['-', '-', '-']],
+    currentPlayer: 'X',
+    winner: '-',
+    isWinning: false,
+    currentWinningCombination: []
+}
+
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
