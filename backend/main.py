@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-
+#start with          uv run fastapi dev backend/main.py
 app = FastAPI()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +18,7 @@ app.mount(
 
 @app.get("/")
 async def read_root():
-    return FileResponse(FRONTEND_DIR / "index.html")
+    return FileResponse(FRONTEND_DIR / "main-menu-index.html")
 
 
 @app.get("/local-game-index.html")
