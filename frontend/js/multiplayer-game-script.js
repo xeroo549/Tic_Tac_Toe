@@ -16,7 +16,6 @@ for (let j = 0; j < 3; j++) {
     }
 }
 function calculateLine(x1, y1, x2, y2) {
-    console.log(x1, y1, x2, y2);
     if (x1 === x2) {
         return `<line x1="${x1 * 100 + 50}" y1="${y1 * 100 + 10}" x2="${x2 * 100 + 50}" y2="${y2 * 100 + 90}" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
     } else if (y1 === y2) {
@@ -44,7 +43,6 @@ function checkWinner() {
             info_text.textContent = `Player ${game.winner} wins!`;
             game.currentWinningCombination = combination;
             let newLine = calculateLine(a.x, a.y, c.x, c.y);
-            console.log(newLine);
             board.insertAdjacentHTML('beforeend', newLine);
             break;
 
@@ -81,18 +79,21 @@ function moveOn(x, y) {
 
 async function sendMove(x, y) {
     const url = "http://127.0.0.1:8000/multiplayer-game-index.html";
-    const response = await fetch(url, {
-        method: "POST",
-        body: JSON.stringify({
-            x: x,
-            y: y
-        })
-    });
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
-    }
+    try {
+        const response = await fetch("/multiplayer-game-index.html", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ x: row, y: column })
+        });
 
-    const result = await response.json();
-    console.log(result);
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
+
+        const game = await response.json();
+        console.log("Move sent successfully:", game);
+    } catch (error) {
+        console.error("Move failed:", error);
+    }
 
 }

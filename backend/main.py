@@ -1,6 +1,5 @@
-
 from pathlib import Path
-
+from pydantic import BaseModel
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -8,14 +7,20 @@ from fastapi.responses import FileResponse
 app = FastAPI()
 
 game = {
-    board: [['-', '-', '-'],
-    ['-', '-', '-'],
-    ['-', '-', '-']],
-    currentPlayer: 'X',
-    winner: '-',
-    isWinning: false,
-    currentWinningCombination: []
+    "board": [
+        ['-', '-', '-'],
+        ['-', '-', '-'],
+        ['-', '-', '-']
+    ],
+    "currentPlayer": 'X',
+    "winner": '-',
+    "isWinning": False,
+    "currentWinningCombination": []
 }
+class Move(BaseModel):
+    x: int
+    y: int
+
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -40,5 +45,14 @@ async def local_game():
 @app.get("/multiplayer-game-index.html")
 async def multiplayer():
     return FileResponse(FRONTEND_DIR / "multiplayer-game-index.html")
+@app.post("/multiplayer-game-index.html")
+async def get_move(move: Move):
+    player = game["currentPlayer"]
+    game["board"][move.x][move.y] = player
+    game["currentPlayer"] = "O" if player == "X" else "X"
+
+    return game
+
+
 
 
