@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from pydantic import BaseModel
 from fastapi import FastAPI
@@ -18,10 +19,14 @@ game = {
     "currentWinningCombination": []
 }
 class Move(BaseModel):
-    x: int
-    y: int
-
-
+    row: int
+    column: int
+class Game(BaseModel):
+    board: list
+    currentPlayer: str
+    winner: str
+    isWinning: bool
+    currentWinningCombination: list
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -34,24 +39,28 @@ app.mount(
 
 @app.get("/")
 async def read_root():
-    return FileResponse(FRONTEND_DIR / "main-menu-index.html")
+    return game
 
-
-@app.get("/local-game-index.html")
-async def local_game():
-    return FileResponse(FRONTEND_DIR / "local-game-index.html")
-
-
-@app.get("/multiplayer-game-index.html")
-async def multiplayer():
-    return FileResponse(FRONTEND_DIR / "multiplayer-game-index.html")
-@app.post("/multiplayer-game-index.html")
+@app.put("/process-move")
 async def get_move(move: Move):
     player = game["currentPlayer"]
-    game["board"][move.x][move.y] = player
+    game["board"][move.row][move.column] = player
     game["currentPlayer"] = "O" if player == "X" else "X"
-
     return game
+
+@app.put("/update-board")
+async def get_move(input_game: Game):
+    game["board"] = input_game.board
+    game["currentPlayer"] = input_game.currentPlayer
+    game["winner"] = input_game.winner
+    game["isWinning"] = input_game.isWinning
+    game["currentWinningCombination"] = input_game.currentWinningCombination
+    print(game)
+    return game
+
+
+
+
 
 
 

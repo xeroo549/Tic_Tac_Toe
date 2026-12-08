@@ -16,7 +16,6 @@
         }
     }
     function calculateLine(x1, y1, x2, y2) {
-        console.log(x1, y1, x2, y2);
         if (x1 === x2) {
             return `<line x1="${x1 * 100 + 50}" y1="${y1 * 100 + 10}" x2="${x2 * 100 + 50}" y2="${y2 * 100 + 90}" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
         } else if (y1 === y2) {
@@ -44,7 +43,6 @@
                 info_text.textContent = `Player ${game.winner} wins!`;
                 game.currentWinningCombination = combination;
                 let newLine = calculateLine(a.x, a.y, c.x, c.y);
-                console.log(newLine);
                 board.insertAdjacentHTML('beforeend', newLine);
                 break;
 
