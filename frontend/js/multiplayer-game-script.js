@@ -9,7 +9,13 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
-let myPlayer = localStorage.setItem('player', 'X');
+let myPlayer = localStorage.getItem('player');
+if (!myPlayer) {
+    myPlayer = crypto.randomUUID();
+    localStorage.setItem('player', myPlayer);
+}
+
+console.log(myPlayer);
 for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 3; i++) {
         let cell = `<rect id="${i}-${j}" onclick="moveOn(${i}, ${j})" x="${i * 100}" y="${j * 100}" width="100" height="100" fill="#151922" stroke="#424B5A" stroke-width="5"/>`;
@@ -62,7 +68,7 @@ function checkWinner() {
 }
 
 async function moveOn(x, y) {
-    if (myPlayer !== game.currentPlayer) return;
+    await join_game(myPlayer);
     if (game.board[x][y] !== '-' || game.winner !== '-') return;
     let newShape = '';
     if (game.board[x][y] === '-' && game.currentPlayer === 'X') {
@@ -120,25 +126,30 @@ async function refresh() {
     }
 
 }
-async function check_players(myPlayer) {
-    const url = "http://127.0.0.1:8000/check-players";
+async function join_game(myPlayer) {
+    const url = "http://127.0.0.1:8000/join-game";
     try {
         const response = await fetch(url, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ player: myPlayer })
+            body: JSON.stringify({ player_id: myPlayer })
         });
 
         if (!response.ok) {
             throw new Error(`Server error: ${response.status}`);
         }
 
-        const game = await response.json();
+        const data = await response.json();
 
-        console.log("Move sent successfully:", game);
+        console.log("You are:", data);
+        if (!response.ok) {
+            console.error("422 detail:", await response.json());
+            throw new Error(`Server error: ${response.status}`);
+        }
     } catch (error) {
-        console.error("Move failed:", error);
+        console.error("Failed to join game:", error);
     }
+
 
 }
 async function send_move(x, y) {

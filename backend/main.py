@@ -1,11 +1,8 @@
-import json
-from pathlib import Path
-from pydantic import BaseModel
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-#start with          uv run fastapi dev backend/main.py
+# start with          uv run fastapi dev backend/main.py
 app = FastAPI()
 
 app.add_middleware(
@@ -15,7 +12,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-players = {"player": '-'}
+players = {}
 game = {
     "board": [
         ['-', '-', '-'],
@@ -27,11 +24,17 @@ game = {
     "isWinning": False,
     "currentWinningCombination": []
 }
+
+
 class Move(BaseModel):
     row: int
     column: int
+
+
 class Player(BaseModel):
-    player: str
+    player_id: str
+
+
 class Game(BaseModel):
     board: list
     currentPlayer: str
@@ -39,9 +42,11 @@ class Game(BaseModel):
     isWinning: bool
     currentWinningCombination: list
 
+
 @app.get("/")
 async def read_root():
     return game
+
 
 @app.put("/send-move")
 async def send_move(move: Move):
@@ -50,15 +55,25 @@ async def send_move(move: Move):
     game["board"][move.row][move.column] = player
     game["currentPlayer"] = "O" if player == "X" else "X"
     return game
-@app.put("/check-players")
-async def check_players(player: Player):
 
 
-    return game
+@app.put("/join-game")
+async def join_game(player: Player):
+    print(player)
+    if player.player_id in players:
+        return {"symbol": players[player.player_id]}
+    if len(players) == 0:
+        players.update({f"{player.player_id}": "X"})
+    elif len(players) == 1:
+        players.update({f"{player.player_id}": "O"})
+    else:
+        return {"error": "Game is full"}
+
+    return {"symbol": players[player.player_id]}
 
 
-@app.put("/update-board")
-async def update_board(input_game: Game):
+@app.put("/refresh")
+async def refresh(input_game: Game):
     game["board"] = input_game.board
     game["currentPlayer"] = input_game.currentPlayer
     game["winner"] = input_game.winner
@@ -66,9 +81,3 @@ async def update_board(input_game: Game):
     game["currentWinningCombination"] = input_game.currentWinningCombination
     print(game)
     return game
-
-
-
-
-
-
