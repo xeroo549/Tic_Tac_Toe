@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -29,11 +29,13 @@ game = {
 class Move(BaseModel):
     row: int
     column: int
+    player_id: str
 
 
 class Player(BaseModel):
     player_id: str
-
+class Board(BaseModel):
+    board: list
 
 class Game(BaseModel):
     board: list
@@ -51,12 +53,11 @@ async def read_root():
 @app.put("/send-move")
 async def send_move(move: Move):
     print(move)
-    player = game["currentPlayer"]
-    game["board"][move.row][move.column] = player
-    game["currentPlayer"] = "O" if player == "X" else "X"
-    return game
-
-
+    player = players[move.player_id]
+    if game["board"][move.row][move.column] == '-' and player == game["currentPlayer"]:
+        game["board"][move.row][move.column] = player
+        game["currentPlayer"] = "O" if player == "X" else "X"
+        return game
 @app.put("/join-game")
 async def join_game(player: Player):
     print(player)
@@ -71,7 +72,9 @@ async def join_game(player: Player):
 
     return {"symbol": players[player.player_id]}
 
-
+@app.get("/get-board")
+async def get_board():
+    return game["board"]
 @app.put("/refresh")
 async def refresh(input_game: Game):
     game["board"] = input_game.board
@@ -81,3 +84,9 @@ async def refresh(input_game: Game):
     game["currentWinningCombination"] = input_game.currentWinningCombination
     print(game)
     return game
+@app.put("/check-opponent-move")
+async def check_opponent_move(input_board: Board):
+    if input_board != game["board"]:
+        return game["board"]
+    else:
+        return input_board

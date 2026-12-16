@@ -10,89 +10,135 @@ let game = {
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
 let myPlayer = localStorage.getItem('player');
+let mySymbol = localStorage.getItem('symbol');
 if (!myPlayer) {
     myPlayer = crypto.randomUUID();
     localStorage.setItem('player', myPlayer);
 }
 
-console.log(myPlayer);
+async function initializeGame() {
+    await join_game(myPlayer);
+    let board = await get_board();
+    drawBoard(board);
+    isWinning();
+    isDraw();
+    if(mySymbol == game.currentPlayer) {
+        info_text.textContent = `Your move`;
+        console.log(mySymbol, game.currentPlayer)
+    } else {
+        info_text.textContent = `Waiting for opponent's move...`;
+        console.log(mySymbol, game.currentPlayer)
+    }
+}
+initializeGame()
 for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 3; i++) {
         let cell = `<rect id="${i}-${j}" onclick="moveOn(${i}, ${j})" x="${i * 100}" y="${j * 100}" width="100" height="100" fill="#151922" stroke="#424B5A" stroke-width="5"/>`;
         board.insertAdjacentHTML('beforeend', cell);
     }
 }
-function drawLine() {
-    let result = calculateLine();
-    if (result[0] === 'row') {
-        return `<line x1="${result[1] * 100 + 50}" y1="10" x2="${result[1] * 100 + 50}" y2="290" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
-    } else if (result[0] === 'column') {
-        return `<line x1="10" y1="${result[1] * 100 + 50}" x2="290" y2="${result[1] * 100 + 50}" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
-    } else if (result[0] === 'top-left') {
+function drawBoard(input_board) {
+    board.querySelectorAll("line, circle").forEach(el => el.remove());
+    let newShape = '';
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            if (input_board[i][j] === 'X') {
+                newShape += `
+                    <line x1="${i * 100 + 20}" y1="${j * 100 + 20}" x2="${i * 100 + 80}" y2="${j * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>
+                    <line x1="${i * 100 + 80}" y1="${j * 100 + 20}" x2="${i * 100 + 20}" y2="${j * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>`;
+            } else if (input_board[i][j] === 'O') {
+                newShape += `
+                    <circle cx="${i * 100 + 50}" cy="${j * 100 + 50}" r="30" stroke="blue" stroke-width="8" fill="none"/>`;
+            }
+        }
+    }
+    board.insertAdjacentHTML('beforeend', newShape);
+    board.style.pointerEvents = "auto";
+}
+
+function drawWinningLine() {
+    let result = checkWinner();
+    if (result.type === 'row') {
+        return `<line x1="${result.idx * 100 + 50}" y1="10" x2="${result.idx * 100 + 50}" y2="290" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
+    } else if (result.type === 'column') {
+        return `<line x1="10" y1="${result.idx * 100 + 50}" x2="290" y2="${result.idx * 100 + 50}" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
+    } else if (result.type === 'top-left') {
         return `<line x1="10" y1="10" x2="290" y2="290" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
-    } else if (result[0] === 'top-right') {
+    } else if (result.type === 'top-right') {
         return `<line x1="290" y1="10" x2="10" y2="290" stroke="#ffffffe0" stroke-width="4" stroke-linecap="round"/>`;
     } else return false
 }
-function calculateLine() {
+function checkWinner() {
     for (let i = 0; i < 3; i++) {
         if (game.board[i][0] === game.board[i][1] && game.board[i][0] === game.board[i][2] && game.board[i][0] !== '-') {
-            return ['row', i];
+            return { winner: true, type: 'row', idx: i };
         }
         if (game.board[0][i] === game.board[1][i] && game.board[1][i] === game.board[2][i] && game.board[0][i] !== '-') {
-            return ['column', i];
+            return { winner: true, type: 'column', idx: i };
         }
     }
     for (let i = 0; i < 2; i++) {
         let x = i === 0 ? 0 : 2;
         let y = i === 0 ? 2 : 0;
         if (game.board[0][x] === game.board[1][1] && game.board[1][1] === game.board[2][y] && game.board[1][1] !== '-') {
-            return i === 0 ? ['top-left', i] : ['top-right', i];
+            return i === 0 ? { winner: true, type: 'top-left', idx: i } : { winner: true, type: 'top-right', idx: i };
         }
     }
-    return false;
+    return { winner: false };
 }
-function checkWinner() {
-    let newLine = drawLine();
+function isWinning() {
+    let winningCombinationLine = drawWinningLine();
 
-    if (newLine) {
+    if (winningCombinationLine) {
         game.winner = game.currentPlayer === 'X' ? 'O' : 'X';
         game.isWinning = true;
-        info_text.textContent = `Player ${game.winner} wins!`;
+        info_text.textContent = `Player ${game.currentPlayer} wins!`;
 
-        board.insertAdjacentHTML('beforeend', newLine);
-        return true;
+        board.insertAdjacentHTML('beforeend', winningCombinationLine);
+        window.setTimeout(() => {
+            refresh();
+        }, 2000);       
     }
 
+}
+function isDraw() {
+    let board = ''
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            if (game.board[i][j] === '-') {
+                return false;
+            } else {
+                board += game.board[i][j];
+            }
+        }
+    }
+    if (!board.includes('-') && !game.isWinning) {
+        info_text.textContent = `It's a draw!`;
+        window.setTimeout(() => {
+            refresh();
+        }, 2000);
+        return true;
+    }
     return false;
 }
 
 async function moveOn(x, y) {
-    await join_game(myPlayer);
+    if (mySymbol !== game.currentPlayer);
     if (game.board[x][y] !== '-' || game.winner !== '-') return;
+    if(mySymbol == game.currentPlayer) {
+        info_text.textContent = `Your move`;
+    } else {
+        info_text.textContent = `Waiting for opponent's move...`;
+    }
     let newShape = '';
-    if (game.board[x][y] === '-' && game.currentPlayer === 'X') {
-        newShape = `
-            <line x1="${x * 100 + 20}" y1="${y * 100 + 20}" x2="${x * 100 + 80}" y2="${y * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>
-            <line x1="${x * 100 + 80}" y1="${y * 100 + 20}" x2="${x * 100 + 20}" y2="${y * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>`;
-        game.board[x][y] = game.currentPlayer
-        game.currentPlayer = 'O'
-        info_text.textContent = `Current player: ${game.currentPlayer}`;
-    } else if (game.board[x][y] === '-' && game.currentPlayer === 'O') {
-        newShape = `
-            <circle cx="${x * 100 + 50}" cy="${y * 100 + 50}" r="30" stroke="blue" stroke-width="8" fill="none"/>`;
-        game.board[x][y] = game.currentPlayer
-        game.currentPlayer = 'X'
-        info_text.textContent = `Current player: ${game.currentPlayer}`;
-    }
+    await send_move(x, y, myPlayer);
+    let server_board = await get_board();
+    drawBoard(server_board);
     board.insertAdjacentHTML('beforeend', newShape);
-    const gameOver = checkWinner();
-    await send_move(x, y);
-    if (gameOver) {
-        window.setTimeout(() => {
-            refresh();
-        }, 2000);
-    }
+    window.setTimeout(async () => {
+        let new_board = await check_opponent_move();
+        drawBoard(new_board);
+    }, 1000);
 }
 
 async function refresh() {
@@ -140,7 +186,7 @@ async function join_game(myPlayer) {
         }
 
         const data = await response.json();
-
+        localStorage.setItem('symbol', data.symbol);
         console.log("You are:", data);
         if (!response.ok) {
             console.error("422 detail:", await response.json());
@@ -152,13 +198,13 @@ async function join_game(myPlayer) {
 
 
 }
-async function send_move(x, y) {
+async function send_move(x, y, myPlayer) {
     const url = "http://127.0.0.1:8000/send-move";
     try {
         const response = await fetch(url, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ row: x, column: y })
+            body: JSON.stringify({ row: x, column: y, player_id: myPlayer })
         });
 
         if (!response.ok) {
@@ -166,10 +212,38 @@ async function send_move(x, y) {
         }
 
         const game = await response.json();
-
         console.log("Move sent successfully:", game);
     } catch (error) {
         console.error("Move failed:", error);
     }
 
+}
+async function get_board() {
+    const url = "http://127.0.0.1:8000/get-board";
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: { "Content-Type": "application/json" }
+        });
+        const server_board = await response.json();
+        game.board = server_board;
+        return server_board;
+    } catch (error) {
+        console.error("Failed to get board:", error);
+    }
+}
+
+async function check_opponent_move() {
+    const url = "http://127.0.0.1:8000/check-opponent-move";
+    try {
+        const response = await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ board: game.board })
+        });
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Failed to check opponent move:", error);
+    }
 }
