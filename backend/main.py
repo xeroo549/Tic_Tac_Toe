@@ -86,9 +86,13 @@ async def refresh(input_game: Game):
     return game
 
 @app.put("/check-opponent-move")
-async def check_opponent_move(player: Player):
-    print(f'check opponent move with params: {player}')
-    print(players)
-    symbol = players[player.player_id]
-    if symbol == game["currentPlayer"]:
-        return game["board"]
+async def check_opponent_move(board: Board):
+    print(f'check opponent move with params: {board}')
+    print(f'input {board}')
+    board.board[2][2]='SPT'
+    print(f'input {board}')
+    print(f'BE    board {game["board"]}')
+    if board != game["board"]:
+        return {'move': True, 'board' : f'{game["board"]}'}
+    else:
+        return  {'move': False}
