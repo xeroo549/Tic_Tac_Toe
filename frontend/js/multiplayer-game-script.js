@@ -22,12 +22,15 @@ async function initializeGame() {
     drawBoard(board);
     isWinning();
     isDraw();
-    if(mySymbol == game.currentPlayer) {
+    if (mySymbol == game.currentPlayer) {
         info_text.textContent = `Your move`;
-        console.log(mySymbol, game.currentPlayer)
     } else {
         info_text.textContent = `Waiting for opponent's move...`;
-        console.log(mySymbol, game.currentPlayer)
+        window.setTimeout(async () => {
+            let new_board = await check_opponent_move();
+            console.log(new_board, 'new_board');
+            drawBoard(new_board);
+        }, 1000);
     }
 }
 initializeGame()
@@ -40,6 +43,7 @@ for (let j = 0; j < 3; j++) {
 function drawBoard(input_board) {
     board.querySelectorAll("line, circle").forEach(el => el.remove());
     let newShape = '';
+    console.log(input_board, 'input_board');
     for (let i = 0; i < 3; i++) {
         for (let j = 0; j < 3; j++) {
             if (input_board[i][j] === 'X') {
@@ -97,7 +101,7 @@ function isWinning() {
         board.insertAdjacentHTML('beforeend', winningCombinationLine);
         window.setTimeout(() => {
             refresh();
-        }, 2000);       
+        }, 2000);
     }
 
 }
@@ -123,9 +127,10 @@ function isDraw() {
 }
 
 async function moveOn(x, y) {
-    if (mySymbol !== game.currentPlayer);
+    console.log(`Clicked on cell: (${x}, ${y})`);
+    if (mySymbol !== game.currentPlayer) return;
     if (game.board[x][y] !== '-' || game.winner !== '-') return;
-    if(mySymbol == game.currentPlayer) {
+    if (mySymbol == game.currentPlayer) {
         info_text.textContent = `Your move`;
     } else {
         info_text.textContent = `Waiting for opponent's move...`;
@@ -137,6 +142,7 @@ async function moveOn(x, y) {
     board.insertAdjacentHTML('beforeend', newShape);
     window.setTimeout(async () => {
         let new_board = await check_opponent_move();
+        console.log(new_board, 'new_board');
         drawBoard(new_board);
     }, 1000);
 }
@@ -165,7 +171,11 @@ async function refresh() {
         const refreshedGame = await response.json();
         game = refreshedGame;
         board.querySelectorAll("line, circle").forEach(el => el.remove());
-        info_text.textContent = `Current player: ${game.currentPlayer}`;
+        if (mySymbol == game.currentPlayer) {
+            info_text.textContent = `Your move`;
+        } else {
+            info_text.textContent = `Waiting for opponent's move...`;
+        }
 
     } catch (error) {
         console.error("Refresh failed:", error);
@@ -186,7 +196,8 @@ async function join_game(myPlayer) {
         }
 
         const data = await response.json();
-        localStorage.setItem('symbol', data.symbol);
+        mySymbol = data.symbol;
+        localStorage.setItem('symbol', mySymbol);
         console.log("You are:", data);
         if (!response.ok) {
             console.error("422 detail:", await response.json());
@@ -239,10 +250,10 @@ async function check_opponent_move() {
         const response = await fetch(url, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ board: game.board })
+            body: JSON.stringify({ player_id: myPlayer })
         });
-        const data = await response.json();
-        return data;
+        const board = await response.json();
+        return board;
     } catch (error) {
         console.error("Failed to check opponent move:", error);
     }
