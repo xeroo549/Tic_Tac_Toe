@@ -24,7 +24,6 @@ game = {
     "currentWinningCombination": []
 }
 
-
 class Move(BaseModel):
     row: int
     column: int
@@ -71,9 +70,9 @@ async def join_game(player: Player):
 
     return {"symbol": players[player.player_id]}
 
-@app.get("/get-board")
-async def get_board():
-    return game["board"]
+@app.get("/get-game")
+async def get_game():
+    return game
 
 @app.put("/refresh")
 async def refresh(input_game: Game):
@@ -87,12 +86,7 @@ async def refresh(input_game: Game):
 
 @app.put("/check-opponent-move")
 async def check_opponent_move(board: Board):
-    print(f'check opponent move with params: {board}')
-    print(f'input {board}')
-    board.board[2][2]='SPT'
-    print(f'input {board}')
-    print(f'BE    board {game["board"]}')
-    if board != game["board"]:
-        return {'move': True, 'board' : f'{game["board"]}'}
+    if board.board != game["board"]:
+        return {'move': True, 'board' : game["board"]}
     else:
         return  {'move': False}

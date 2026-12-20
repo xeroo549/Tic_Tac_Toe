@@ -16,7 +16,6 @@ if (!myPlayer) {
     localStorage.setItem('player', myPlayer);
 }
 
-initializeGame()
 for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 3; i++) {
         let cell = `<rect id="${i}-${j}" onclick="moveOn(${i}, ${j})" x="${i * 100}" y="${j * 100}" width="100" height="100" fill="#151922" stroke="#424B5A" stroke-width="5"/>`;
@@ -26,18 +25,20 @@ for (let j = 0; j < 3; j++) {
 
 async function initializeGame() {
     await join_game(myPlayer);
-    let board = await get_board();
-    drawBoard(board);
+    let server_board = await get_game();
+    drawBoard(server_board.board);
     isWinning();
     isDraw();
     if (mySymbol === game.currentPlayer) {
         info_text.textContent = `Your move`;
     } else {
         info_text.textContent = `Waiting for opponent's move...`;
+        console.log(mySymbol, game.currentPlayer);
         await hasOpponentMoved();
     }
 }
 
+initializeGame()
 function drawBoard(input_board) {
     board.querySelectorAll("line, circle").forEach(el => el.remove());
     let newShape = '';
@@ -93,9 +94,8 @@ function isWinning() {
     if (winningCombinationLine) {
         game.winner = game.currentPlayer === 'X' ? 'O' : 'X';
         game.isWinning = true;
-        info_text.textContent = `Player ${game.currentPlayer} wins!`;
-
         board.insertAdjacentHTML('beforeend', winningCombinationLine);
+        info_text.textContent = `Player ${game.winner} wins!`;
         window.setTimeout(() => {
             refresh();
         }, 2000);
@@ -116,6 +116,7 @@ function isDraw() {
     if (!board.includes('-') && !game.isWinning) {
         info_text.textContent = `It's a draw!`;
         window.setTimeout(() => {
+            info_text.textContent = `It's a draw!`;
             refresh();
         }, 2000);
         return true;
@@ -123,17 +124,28 @@ function isDraw() {
     return false;
 }
 async function hasOpponentMoved() {
-    let new_board = await check_opponent_move();
-    while (new_board.move) {
-        new_board = await check_opponent_move();
-        drawBoard(new_board.board);
-        await new Promise(resolve => setTimeout(resolve, 1000))
-    }
+    isWinning();
+    isDraw();
+    const timeoutID = window.setTimeout(async () => {
+        let new_board = await check_opponent_move();
+        console.log(new_board);
+
+        if (new_board.move) {
+            drawBoard(new_board.board);
+            console.log("Opponent has moved:", new_board.board);
+            info_text.textContent = `Your move`;
+            clearTimeout(timeoutID);
+        } else {
+            info_text.textContent = `Waiting for opponent's move...`;
+            hasOpponentMoved();
+        }
+    }, 1000);
 }
 
 
 async function moveOn(x, y) {
     console.log(`Clicked on cell: (${x}, ${y})`);
+    await get_game();
     if (mySymbol !== game.currentPlayer) return;
     if (game.board[x][y] !== '-' || game.winner !== '-') return;
     if (mySymbol === game.currentPlayer) {
@@ -143,8 +155,8 @@ async function moveOn(x, y) {
     }
     let newShape = '';
     await send_move(x, y, myPlayer);
-    let server_board = await get_board();
-    drawBoard(server_board);
+    let server_board = await get_game();
+    drawBoard(server_board.board);
     board.insertAdjacentHTML('beforeend', newShape);
     await hasOpponentMoved();
 }
@@ -177,7 +189,6 @@ async function refresh() {
             info_text.textContent = `Your move`;
         } else {
             info_text.textContent = `Waiting for opponent's move...`;
-            await hasOpponentMoved();
         }
 
     } catch (error) {
@@ -232,19 +243,19 @@ async function send_move(x, y, myPlayer) {
     }
 
 }
-async function get_board() {
-    const url = "http://127.0.0.1:8000/get-board";
+async function get_game() {
+    const url = "http://127.0.0.1:8000/get-game";
     try {
         const response = await fetch(url, {
             method: "GET",
             headers: { "Content-Type": "application/json" }
         });
-        const server_board = await response.json();
-        game.currentPlayer = server_board.currentPlayer;
-        game.board = server_board;
-        return server_board;
+        const server_game = await response.json();
+        game.currentPlayer = server_game.currentPlayer;
+        game.board = server_game.board;
+        return server_game;
     } catch (error) {
-        console.error("Failed to get board:", error);
+        console.error("Failed to get game:", error);
     }
 }
 
