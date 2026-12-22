@@ -6,7 +6,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://tic-tac-toe-api-voua.onrender.com"],
+    allow_origins=["https://tic-tac-toe-j5kx.onrender.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
