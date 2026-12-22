@@ -9,6 +9,7 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
+const api_url = "https://tic-tac-toe-api-3yvu.onrender.com"
 let myPlayer = localStorage.getItem('player');
 let mySymbol = localStorage.getItem('symbol');
 if (!myPlayer) {
@@ -162,7 +163,7 @@ async function moveOn(x, y) {
 }
 
 async function refresh() {
-    const url = "http://127.0.0.1:8000/refresh";
+    const url = `${api_url}/refresh`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -197,7 +198,7 @@ async function refresh() {
 
 }
 async function join_game(myPlayer) {
-    const url = "http://127.0.0.1:8000/join-game";
+    const url = `${api_url}/join-game`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -224,7 +225,7 @@ async function join_game(myPlayer) {
 
 }
 async function send_move(x, y, myPlayer) {
-    const url = "http://127.0.0.1:8000/send-move";
+    const url = `${api_url}/send-move`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -244,7 +245,7 @@ async function send_move(x, y, myPlayer) {
 
 }
 async function get_game() {
-    const url = "http://127.0.0.1:8000/get-game";
+    const url = `${api_url}/get-game`;
     try {
         const response = await fetch(url, {
             method: "GET",
@@ -260,7 +261,7 @@ async function get_game() {
 }
 
 async function check_opponent_move() {
-    const url = "http://127.0.0.1:8000/check-opponent-move";
+    const url = `${api_url}/check-opponent-move`;
     try {
         const response = await fetch(url, {
             method: "PUT",

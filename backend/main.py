@@ -6,7 +6,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500"],
+    allow_origins=["https://tic-tac-toe-api-3yvu.onrender.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -86,7 +86,14 @@ async def refresh(input_game: Game):
 
 @app.put("/check-opponent-move")
 async def check_opponent_move(board: Board):
+    print("input", board.board)
+    print("server", game["board"])
+    # game["board"][2][2] = 'ASD'
+    print("server", game["board"])
+    print("input", board.board)
     if board.board != game["board"]:
+        print('not same')
         return {'move': True, 'board' : game["board"]}
     else:
+        print('same')
         return  {'move': False}
