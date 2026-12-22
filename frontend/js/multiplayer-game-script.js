@@ -9,7 +9,7 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
-const api_url = "https://tic-tac-toe-api-3yvu.onrender.com"
+const api_url = "https://tic-tac-toe-api-voua.onrender.com"
 let myPlayer = localStorage.getItem('player');
 let mySymbol = localStorage.getItem('symbol');
 if (!myPlayer) {
