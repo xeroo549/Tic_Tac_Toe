@@ -9,7 +9,7 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
-const api_url = "https://tic-tac-toe-api-voua.onrender.com"
+const api_url = "http://127.0.0.1:8000"//https://tic-tac-toe-api-voua.onrender.com
 let myPlayer = localStorage.getItem('player');
 let mySymbol = localStorage.getItem('symbol');
 if (!myPlayer) {
@@ -74,17 +74,19 @@ function drawWinningLine() {
 function checkWinner() {
     for (let i = 0; i < 3; i++) {
         if (game.board[i][0] === game.board[i][1] && game.board[i][0] === game.board[i][2] && game.board[i][0] !== '-') {
-            return { winner: true, type: 'row', idx: i };
+            return { winner: true, symbol: game.board[i][0], type: 'row', idx: i };
         }
         if (game.board[0][i] === game.board[1][i] && game.board[1][i] === game.board[2][i] && game.board[0][i] !== '-') {
-            return { winner: true, type: 'column', idx: i };
+            return { winner: true, symbol: game.board[0][i], type: 'column', idx: i };
         }
     }
     for (let i = 0; i < 2; i++) {
         let x = i === 0 ? 0 : 2;
         let y = i === 0 ? 2 : 0;
         if (game.board[0][x] === game.board[1][1] && game.board[1][1] === game.board[2][y] && game.board[1][1] !== '-') {
-            return i === 0 ? { winner: true, type: 'top-left', idx: i } : { winner: true, type: 'top-right', idx: i };
+            return i === 0
+                ? { winner: true, symbol: game.board[1][1], type: 'top-left', idx: i }
+                : { winner: true, symbol: game.board[1][1], type: 'top-right', idx: i };
         }
     }
     return { winner: false };
@@ -93,7 +95,7 @@ function isWinning() {
     let winningCombinationLine = drawWinningLine();
 
     if (winningCombinationLine) {
-        game.winner = game.currentPlayer === 'X' ? 'O' : 'X';
+        game.winner = checkWinner().symbol;
         game.isWinning = true;
         board.insertAdjacentHTML('beforeend', winningCombinationLine);
         info_text.textContent = `Player ${game.winner} wins!`;
@@ -125,18 +127,21 @@ function isDraw() {
     return false;
 }
 async function hasOpponentMoved() {
-    isWinning();
-    isDraw();
+    if (game.winner !== '-') return;
     const timeoutID = window.setTimeout(async () => {
         let new_board = await check_opponent_move();
-        console.log(new_board);
-
         if (new_board.move) {
-            drawBoard(new_board.board);
+            let server_board = await get_game();
+            drawBoard(server_board.board);
+            isWinning();
+            let draw = isDraw();
             console.log("Opponent has moved:", new_board.board);
-            info_text.textContent = `Your move`;
+            if (game.winner === '-' && !draw) {
+                info_text.textContent = `Your move`;
+            }
             clearTimeout(timeoutID);
         } else {
+            if (game.winner !== '-' || isDraw()) return;
             info_text.textContent = `Waiting for opponent's move...`;
             hasOpponentMoved();
         }
@@ -154,12 +159,12 @@ async function moveOn(x, y) {
     } else {
         info_text.textContent = `Waiting for opponent's move...`;
     }
-    let newShape = '';
     await send_move(x, y, myPlayer);
     let server_board = await get_game();
     drawBoard(server_board.board);
-    board.insertAdjacentHTML('beforeend', newShape);
-    await hasOpponentMoved();
+    isWinning();
+    let draw = isDraw();
+    if (game.winner === '-' && !draw) await hasOpponentMoved();
 }
 
 async function refresh() {
@@ -190,6 +195,7 @@ async function refresh() {
             info_text.textContent = `Your move`;
         } else {
             info_text.textContent = `Waiting for opponent's move...`;
+            await hasOpponentMoved();
         }
 
     } catch (error) {
