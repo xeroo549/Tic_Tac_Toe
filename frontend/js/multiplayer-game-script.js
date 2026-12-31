@@ -32,6 +32,7 @@ for (let j = 0; j < 3; j++) {
 }
 
 async function initializeGame() {
+    await join_game(myPlayer);
     let room_id = current_url.searchParams.get('room');
     console.log("Room ID: ",room_id)
     if (!room_id) {
@@ -42,7 +43,6 @@ async function initializeGame() {
     const currentUrl = new URL(window.location.href);
     currentUrl.searchParams.set('room', room_id);
     window.history.replaceState({}, '', currentUrl);
-    await join_game(myPlayer);
     let server_board = await get_game();
     drawBoard(server_board.board);
     isWinning();
@@ -146,7 +146,7 @@ function isDraw() {
 async function hasOpponentMoved() {
     if (game.winner !== '-') return;
     const timeoutID = window.setTimeout(async () => {
-        let new_board = await check_opponent_move();
+        let new_board = await check_opponent_move(currentRoomId);
         if (new_board.move) {
             let server_board = await get_game();
             drawBoard(server_board.board);
@@ -234,6 +234,7 @@ async function join_game(myPlayer) {
         }
 
         const data = await response.json();
+        console.log("data",data)
         mySymbol = data.symbol;
         localStorage.setItem('symbol', mySymbol);
         console.log("You are:", data);
@@ -304,7 +305,7 @@ async function get_game() {
     }
 }
 
-async function check_opponent_move() {
+async function check_opponent_move(currentRoomId) {
     const url = `${api_url}/check-opponent-move/${currentRoomId}`;
     try {
         const response = await fetch(url, {
@@ -313,6 +314,7 @@ async function check_opponent_move() {
             body: JSON.stringify({ board: game.board })
         });
         const board = await response.json();
+        console.log(board)
         console.log("Opponent move checked:", board);
         return board;
     } catch (error) {
