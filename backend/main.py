@@ -9,7 +9,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["https://tic-tac-toe-j5kx.onrender.com"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -70,7 +70,6 @@ async def read_root():
 
 @app.put("/send-move/{room_id}")
 async def send_move(move: Move, room_id: str):
-    print(move)
     current_room = get_room(room_id)
     player = current_room["players"][move.player_id]
     if current_room["game"]["board"][move.row][move.column] == '-' and player == current_room["game"]["currentPlayer"]:
@@ -82,7 +81,6 @@ async def send_move(move: Move, room_id: str):
 async def join_game(player: Player, room_id: str):
     if room_id not in rooms:
         rooms.update({f"{room_id}":create_room()})
-    print(player)
     current_room = get_room(room_id)
     if player.player_id in current_room["players"]:
         return {"symbol": current_room["players"][player.player_id]}
@@ -113,7 +111,6 @@ async def refresh(input_game: Game, room_id: str):
 @app.put("/check-opponent-move/{room_id}")
 async def check_opponent_move(board: Board, room_id: str):
     current_room = get_room(room_id)
-    print(current_room)
     if board.board != current_room["game"]["board"]:
         return {'move': True, 'board' : current_room["game"]["board"]}
     else:
@@ -122,5 +119,4 @@ async def check_opponent_move(board: Board, room_id: str):
 @app.get("/get-room-id")
 async def get_room_id():
     room_id = generate_room_id()
-    print(room_id)
     return room_id

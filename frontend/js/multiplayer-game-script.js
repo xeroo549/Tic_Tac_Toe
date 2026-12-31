@@ -9,7 +9,7 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
-const api_url = "http://127.0.0.1:8000"//https://tic-tac-toe-api-voua.onrender.com
+const api_url = "https://tic-tac-toe-api-voua.onrender.com"
 let current_url = new URL(window.location.href)
 let myPlayer = localStorage.getItem('player');
 let mySymbol = localStorage.getItem('symbol');
@@ -34,7 +34,6 @@ for (let j = 0; j < 3; j++) {
 async function initializeGame() {
     await join_game(myPlayer);
     let room_id = current_url.searchParams.get('room');
-    console.log("Room ID: ",room_id)
     if (!room_id) {
         room_id = await get_room_id();
     }
@@ -51,7 +50,6 @@ async function initializeGame() {
         info_text.textContent = `Your move`;
     } else {
         info_text.textContent = `Waiting for opponent's move...`;
-        console.log(mySymbol, game.currentPlayer);
         await hasOpponentMoved();
     }
 }
@@ -152,7 +150,6 @@ async function hasOpponentMoved() {
             drawBoard(server_board.board);
             isWinning();
             let draw = isDraw();
-            console.log("Opponent has moved:", new_board.board);
             if (game.winner === '-' && !draw) {
                 info_text.textContent = `Your move`;
             }
@@ -167,7 +164,6 @@ async function hasOpponentMoved() {
 
 
 async function moveOn(x, y) {
-    console.log(`Clicked on cell: (${x}, ${y})`);
     await get_game();
     if (mySymbol !== game.currentPlayer) return;
     if (game.board[x][y] !== '-' || game.winner !== '-') return;
@@ -234,10 +230,8 @@ async function join_game(myPlayer) {
         }
 
         const data = await response.json();
-        console.log("data",data)
         mySymbol = data.symbol;
         localStorage.setItem('symbol', mySymbol);
-        console.log("You are:", data);
         if (!response.ok) {
             console.error("Details:", await response.json());
         }
@@ -283,7 +277,6 @@ async function send_move(x, y, myPlayer) {
         }
 
         const game = await response.json();
-        console.log("Move sent successfully:", game);
     } catch (error) {
         console.error("Move failed:", error);
     }
@@ -314,8 +307,6 @@ async function check_opponent_move(currentRoomId) {
             body: JSON.stringify({ board: game.board })
         });
         const board = await response.json();
-        console.log(board)
-        console.log("Opponent move checked:", board);
         return board;
     } catch (error) {
         console.error("Failed to check opponent move:", error);
