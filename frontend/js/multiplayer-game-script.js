@@ -159,7 +159,7 @@ async function hasOpponentMoved() {
             info_text.textContent = `Waiting for opponent's move...`;
             hasOpponentMoved();
         }
-    }, 1000);
+    }, 100);
 }
 
 
