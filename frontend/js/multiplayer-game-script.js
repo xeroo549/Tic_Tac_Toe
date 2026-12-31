@@ -19,6 +19,11 @@ if (!myPlayer) {
     localStorage.setItem('player', myPlayer);
 }
 
+function copyText() {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url);
+}
+
 for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 3; i++) {
         let cell = `<rect id="${i}-${j}" onclick="moveOn(${i}, ${j})" x="${i * 100}" y="${j * 100}" width="100" height="100" fill="#151922" stroke="#424B5A" stroke-width="5"/>`;
@@ -28,13 +33,12 @@ for (let j = 0; j < 3; j++) {
 
 async function initializeGame() {
     let room_id = current_url.searchParams.get('room');
-    console.log(room_id)
-    if (room_id) {
-        localStorage.setItem('room_id', room_id);
-    } else {
+    console.log("Room ID: ",room_id)
+    if (!room_id) {
         room_id = await get_room_id();
     }
-
+    localStorage.setItem('room_id', room_id);
+    currentRoomId = room_id
     const currentUrl = new URL(window.location.href);
     currentUrl.searchParams.set('room', room_id);
     window.history.replaceState({}, '', currentUrl);
@@ -181,7 +185,7 @@ async function moveOn(x, y) {
 }
 
 async function refresh() {
-    const url = `${api_url}/refresh`;
+    const url = `${api_url}/refresh/${currentRoomId}`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -217,7 +221,7 @@ async function refresh() {
 
 }
 async function join_game(myPlayer) {
-    const url = `${api_url}/join-game`;
+    const url = `${api_url}/join-game/${currentRoomId}`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -243,21 +247,20 @@ async function join_game(myPlayer) {
 
 }
 
-async function get_room_id(myPlayer) {
+async function get_room_id() {
     const url = `${api_url}/get-room-id`;
     try {
         const response = await fetch(url);
-
         if (!response.ok) {
             throw new Error(`Server error: ${response.status}`);
         }
 
         const room_id = await response.json();
-        localStorage.setItem('room_id', room_id);
-        return room_id
+    
         if (!response.ok) {
             console.error("Details:", await response.json());
         }
+        return room_id
     } catch (error) {
         console.error("Failed to join game:", error);
     }
@@ -266,7 +269,7 @@ async function get_room_id(myPlayer) {
 }
 
 async function send_move(x, y, myPlayer) {
-    const url = `${api_url}/send-move`;
+    const url = `${api_url}/send-move/${currentRoomId}`;
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -286,7 +289,7 @@ async function send_move(x, y, myPlayer) {
 
 }
 async function get_game() {
-    const url = `${api_url}/get-game`;
+    const url = `${api_url}/get-game/${currentRoomId}`;
     try {
         const response = await fetch(url, {
             method: "GET",
@@ -302,7 +305,7 @@ async function get_game() {
 }
 
 async function check_opponent_move() {
-    const url = `${api_url}/check-opponent-move`;
+    const url = `${api_url}/check-opponent-move/${currentRoomId}`;
     try {
         const response = await fetch(url, {
             method: "PUT",
