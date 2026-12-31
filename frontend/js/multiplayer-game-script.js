@@ -9,9 +9,11 @@ let game = {
 }
 let board = document.querySelector('#board')
 let info_text = document.querySelector('#info-text')
-const api_url = "https://tic-tac-toe-api-voua.onrender.com"//http://127.0.0.1:8000
+const api_url = "http://127.0.0.1:8000"//https://tic-tac-toe-api-voua.onrender.com
+let current_url = new URL(window.location.href)
 let myPlayer = localStorage.getItem('player');
 let mySymbol = localStorage.getItem('symbol');
+let currentRoomId = localStorage.getItem('room_id');
 if (!myPlayer) {
     myPlayer = crypto.randomUUID();
     localStorage.setItem('player', myPlayer);
@@ -25,6 +27,17 @@ for (let j = 0; j < 3; j++) {
 }
 
 async function initializeGame() {
+    let room_id = current_url.searchParams.get('room');
+    console.log(room_id)
+    if (room_id) {
+        localStorage.setItem('room_id', room_id);
+    } else {
+        room_id = await get_room_id();
+    }
+
+    const currentUrl = new URL(window.location.href);
+    currentUrl.searchParams.set('room', room_id);
+    window.history.replaceState({}, '', currentUrl);
     await join_game(myPlayer);
     let server_board = await get_game();
     drawBoard(server_board.board);
@@ -221,8 +234,7 @@ async function join_game(myPlayer) {
         localStorage.setItem('symbol', mySymbol);
         console.log("You are:", data);
         if (!response.ok) {
-            console.error("422 detail:", await response.json());
-            throw new Error(`Server error: ${response.status}`);
+            console.error("Details:", await response.json());
         }
     } catch (error) {
         console.error("Failed to join game:", error);
@@ -230,6 +242,29 @@ async function join_game(myPlayer) {
 
 
 }
+
+async function get_room_id(myPlayer) {
+    const url = `${api_url}/get-room-id`;
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
+
+        const room_id = await response.json();
+        localStorage.setItem('room_id', room_id);
+        return room_id
+        if (!response.ok) {
+            console.error("Details:", await response.json());
+        }
+    } catch (error) {
+        console.error("Failed to join game:", error);
+    }
+
+
+}
+
 async function send_move(x, y, myPlayer) {
     const url = `${api_url}/send-move`;
     try {

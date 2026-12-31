@@ -1,6 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import random
+import string
+
 # start with          uv run fastapi dev backend/main.py
 app = FastAPI()
 
@@ -11,6 +14,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+rooms = {}
 players = {}
 game = {
     "board": [
@@ -23,6 +27,11 @@ game = {
     "isWinning": False,
     "currentWinningCombination": []
 }
+
+def generate_room_id():
+    length = 8
+    random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=length))
+    return(random_string)
 
 class Move(BaseModel):
     row: int
@@ -93,3 +102,8 @@ async def check_opponent_move(board: Board):
     else:
         print('same')
         return  {'move': False}
+
+@app.get("/get-room-id")
+async async def get_room_id():
+    room_id = generate_room_id()
+    return room_id
