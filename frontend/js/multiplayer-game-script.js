@@ -32,16 +32,16 @@ for (let j = 0; j < 3; j++) {
 }
 
 async function initializeGame() {
-    await join_game(myPlayer);
     let room_id = current_url.searchParams.get('room');
     if (!room_id) {
         room_id = await get_room_id();
     }
     localStorage.setItem('room_id', room_id);
-    currentRoomId = room_id
+    currentRoomId = room_id;
     const currentUrl = new URL(window.location.href);
     currentUrl.searchParams.set('room', room_id);
     window.history.replaceState({}, '', currentUrl);
+    await join_game(myPlayer);
     let server_board = await get_game();
     drawBoard(server_board.board);
     isWinning();
@@ -58,18 +58,24 @@ initializeGame()
 function drawBoard(input_board) {
     board.querySelectorAll("line, circle").forEach(el => el.remove());
     let newShape = '';
-    for (let i = 0; i < 3; i++) {
-        for (let j = 0; j < 3; j++) {
-            if (input_board[i][j] === 'X') {
+    for (let y = 0; y < 3; y++) {
+        for (let x = 0; x < 3; x++) {
+            if (input_board[x][y] === 'X') {
                 newShape += `
-                    <line x1="${i * 100 + 20}" y1="${j * 100 + 20}" x2="${i * 100 + 80}" y2="${j * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>
-                    <line x1="${i * 100 + 80}" y1="${j * 100 + 20}" x2="${i * 100 + 20}" y2="${j * 100 + 80}" stroke="red" stroke-width="8" stroke-linecap="round"/>`;
-            } else if (input_board[i][j] === 'O') {
+                    <line x1="${x * 100 + 20}" y1="${y * 100 + 20}"
+                          x2="${x * 100 + 80}" y2="${y * 100 + 80}"
+                          stroke="red" stroke-width="8" stroke-linecap="round"/>
+                    <line x1="${x * 100 + 80}" y1="${y * 100 + 20}"
+                          x2="${x * 100 + 20}" y2="${y * 100 + 80}"
+                          stroke="red" stroke-width="8" stroke-linecap="round"/>`;
+            } else if (input_board[x][y] === 'O') {
                 newShape += `
-                    <circle cx="${i * 100 + 50}" cy="${j * 100 + 50}" r="30" stroke="blue" stroke-width="8" fill="none"/>`;
+                    <circle cx="${x * 100 + 50}" cy="${y * 100 + 50}"
+                            r="30" stroke="blue" stroke-width="8" fill="none"/>`;
             }
         }
     }
+
     board.insertAdjacentHTML('beforeend', newShape);
     board.style.pointerEvents = "auto";
 }
@@ -251,7 +257,7 @@ async function get_room_id() {
         }
 
         const room_id = await response.json();
-    
+
         if (!response.ok) {
             console.error("Details:", await response.json());
         }
